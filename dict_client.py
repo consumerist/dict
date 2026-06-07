@@ -4,14 +4,11 @@ confiding:utf-8
 电子字典客户端
 """
 from socket import *
-from multiprocessing import *
 import getpass
-import lock
 
-# 全局变量
-ADDR = "127.0.0.1"
-PORT = 8888
-ADDRESS = (PORT, ADDR)
+import lock
+from config import ADDR, PORT
+from protocol import send_msg, recv_msg, build_command, RESP_OK
 
 
 def add_account(s):
@@ -32,12 +29,12 @@ def add_account(s):
             continue
         break
     password = lock.lock(password, name)
-    s.send(("A " + name + " " + password).encode())
-    msg = s.recv(1024).decode()
-    if msg == "OK":
+    send_msg(s, build_command("A", name, password))
+    msg = recv_msg(s)
+    if msg == RESP_OK:
         print("注册成功")
     else:
-        print(msg.decode())
+        print(msg)
         print("注册失败")
 
 
@@ -45,15 +42,16 @@ def log(s):
     while True:
         name = input("user:")
         password = getpass.getpass()
-        s.send(("L " + name + " " + password).encode())
-        date = s.recv(1024).decode()
-        if date == "OK":
+        send_msg(s, build_command("L", name, password))
+        resp = recv_msg(s)
+        if resp == RESP_OK:
             print("登陆成功")
             index(s)
             break
         else:
             print("账号或密码错误,请重新输入")
             continue
+
 
 def index(s):
     while True:
@@ -67,16 +65,19 @@ def index(s):
             history(s)
         elif cmd == "3":
             break
+
+
 def search_word(s):
     word = input("请输入查询单词/翻译:")
-    s.send(("S " + word).encode())
-    date = s.recv(1024)
-    print(date.decode())
+    send_msg(s, build_command("S", word))
+    print(recv_msg(s))
+
 
 def history(s):
-    s.send(b"H")
-    date = s.recv(1024)
-    print(date.decode())
+    send_msg(s, build_command("H"))
+    print(recv_msg(s))
+
+
 def main():
     # 搭建tcp网络模型
     s = socket()
@@ -91,7 +92,7 @@ def main():
         elif cmd == '2':
             log(s)
         elif cmd == '3':
-            s.send("Q".encode())
+            send_msg(s, build_command("Q"))
             s.close()
             break
 

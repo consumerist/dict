@@ -17,25 +17,24 @@ class Database:
                  user="root",
                  password="nsmsmdwyzwy21",
                  charset="utf8"):
-        self.cur = None
         self.db = None
+        self.cur = None
         self.host = host
         self.port = port
         self.user = user
         self.password = password
         self.database = database
         self.charset = charset
-        self.Connect()
+        self.connect()
 
-    def Connect(self):
+    def connect(self):
+        """Open the database connection and create a cursor."""
         self.db = pymysql.connect(host=self.host,
                                   port=self.port,
                                   user=self.user,
                                   password=self.password,
                                   database=self.database,
                                   charset=self.charset)
-
-    def Cursor(self):
         self.cur = self.db.cursor()
 
     def Search(self, user, pwd):
@@ -74,9 +73,15 @@ class Database:
         sql = "insert into history (word,word_explain,search_time) value (%s,%s,%s)"
         self.cur.execute(sql, [word, explain, time])
         self.db.commit()
+
     def show_history(self):
         sql = "select word,word_explain,search_time from history limit 10 "
         self.cur.execute(sql)
         return self.cur.fetchall()
+
     def close(self):
-        self.db.close()
+        """Close cursor and database connection."""
+        if self.cur:
+            self.cur.close()
+        if self.db:
+            self.db.close()
