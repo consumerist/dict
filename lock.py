@@ -3,11 +3,11 @@ lock.py
 加密
 """
 import hashlib
-import operation
-import datetime
 
 
 def lock(pwd, user, salt="#abc"):
+    if not pwd or not user:
+        raise ValueError("Password and username must not be empty")
     password = user + salt + pwd
     answer = hashlib.md5()
     answer.update(password.encode())
