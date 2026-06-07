@@ -23,8 +23,14 @@ db.Cursor()
 
 
 def add_account(cmd, config):
+    if len(cmd) < 3:
+        config.send("参数错误".encode())
+        return
     name = cmd[1]
     password = cmd[2]
+    if len(name) > 64 or len(password) > 256:
+        config.send("输入过长".encode())
+        return
     # 返回值True则注册成功
     if db.Search(name, password):
         config.send(b"OK")
@@ -33,17 +39,22 @@ def add_account(cmd, config):
 
 
 def log(cmd, config):
+    if len(cmd) < 3:
+        config.send("参数错误".encode())
+        return
     name = cmd[1]
     password = cmd[2]
-    password = lock.lock(password, name)
-    result = db.log(name, password)
-    if result:
+    stored = db.get_password(name)
+    if stored and lock.verify(password, name, stored):
         config.send(b"OK")
     else:
         config.send("账号或密码错误".encode())
 
 
 def search_word(cmd, config):
+    if len(cmd) < 2:
+        config.send("参数错误".encode())
+        return
     word = cmd[1]
     if db.Search_word(word):
         word_list = " ".join(db.Search_word(word))

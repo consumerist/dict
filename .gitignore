@@ -1,3 +1,22 @@
-.idea
-__pycache
-venv
+# IDE
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Virtual environments
+venv/
+.venv/
+
+# SSH keys
+*.pem
+id_rsa*
+id_ed25519*
+qxxxxxxxxxxxxxxq
+qxxxxxxxxxxxxxxq.pub
+
+# Environment secrets
+.env
+.env.*
