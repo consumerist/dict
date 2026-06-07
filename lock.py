@@ -3,8 +3,6 @@ lock.py
 加密
 """
 import hashlib
-import operation
-import datetime
 
 
 def lock(pwd, user, salt="#abc"):

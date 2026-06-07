@@ -1,57 +1,49 @@
 """
-dict_client.py
+dict_server.py
 confiding:utf-8
-电子字典客户端
+电子字典服务端
 模型：多进程 tcp并发
 """
 import datetime
 import sys
 from socket import *
 from multiprocessing import *
-from signal import *
 
 import lock
-from operation import *
+from config import ADDR, PORT
+from protocol import send_msg, recv_msg, parse_command, RESP_OK
+from operation import Database
 
 # 全局变量
-ADDR = "127.0.0.1"
-PORT = 8888
-ADDRESS = (PORT, ADDR)
 db = Database("dict")
-db.Connect()
-db.Cursor()
 
 
-def add_account(cmd, config):
-    name = cmd[1]
-    password = cmd[2]
+def add_account(name, password, config):
     # 返回值True则注册成功
     if db.Search(name, password):
-        config.send(b"OK")
+        send_msg(config, RESP_OK)
     else:
-        config.send("用户名已存在".encode())
+        send_msg(config, "用户名已存在")
 
 
-def log(cmd, config):
-    name = cmd[1]
-    password = cmd[2]
+def log(name, password, config):
     password = lock.lock(password, name)
     result = db.log(name, password)
     if result:
-        config.send(b"OK")
+        send_msg(config, RESP_OK)
     else:
-        config.send("账号或密码错误".encode())
+        send_msg(config, "账号或密码错误")
 
 
-def search_word(cmd, config):
-    word = cmd[1]
-    if db.Search_word(word):
-        word_list = " ".join(db.Search_word(word))
+def search_word(word, config):
+    result = db.Search_word(word)
+    if result:
+        word_list = " ".join(result)
         word_H = word_list.partition(" ")
         db.Add_History(word_H[0], word_H[2], datetime.datetime.now())
-        config.send(word_list.encode())
+        send_msg(config, word_list)
     else:
-        config.send("该单词不存在".encode())
+        send_msg(config, "该单词不存在")
 
 
 def History(config):
@@ -59,27 +51,30 @@ def History(config):
     print(ls)
     result = ""
     for i in ls:
-        # 使用元组推导式将元素全部转换为字符类型，在使用join将元组转换为字符串
+        # 使用元组推导式将元素全部转换为字符类型，再使用join将元组转换为字符串
         word_list = " ".join('%s' % id for id in i)
         result += (word_list + "\n")
-    config.send(result.encode())
+    send_msg(config, result)
 
 
 # 接收客户端请求，分配处理函数
 def request(config):
     while True:
-        date = config.recv(1024)
-        cmd = date.decode().split(" ")
-        if not date or cmd[0] == "Q":
+        raw = recv_msg(config)
+        if not raw:
             config.close()
             break
-        elif cmd[0] == 'A':
-            add_account(cmd, config)
-        elif cmd[0] == "L":
-            log(cmd, config)
-        elif cmd[0] == "S":
-            search_word(cmd, config)
-        elif cmd[0] == "H":
+        cmd_type, args = parse_command(raw)
+        if cmd_type == "Q":
+            config.close()
+            break
+        elif cmd_type == "A":
+            add_account(args[0], args[1], config)
+        elif cmd_type == "L":
+            log(args[0], args[1], config)
+        elif cmd_type == "S":
+            search_word(args[0], config)
+        elif cmd_type == "H":
             History(config)
 
 
@@ -88,8 +83,7 @@ def main():
     s.setsockopt(SOL_SOCKET, SO_REUSEADDR, 1)
     s.bind((ADDR, PORT))
     s.listen(3)
-    # signal(SIGCHLD, SIG_IGN)
-    print("connect to port 8888")
+    print("connect to port %d" % PORT)
     while True:
         try:
             config, addr = s.accept()
