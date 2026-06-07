@@ -5,6 +5,7 @@ operation.py
 将数据库操作封装成一个类，将dict_server.py需要地数据库功能分别写成方法，在dict_server实例话对象，需要
 什么方法直接调用
 """
+import os
 import pymysql
 import datetime
 
@@ -12,17 +13,17 @@ import datetime
 class Database:
     def __init__(self,
                  database=None,
-                 host="localhost",
-                 port=3306,
-                 user="root",
-                 password="nsmsmdwyzwy21",
+                 host=None,
+                 port=None,
+                 user=None,
+                 password=None,
                  charset="utf8"):
         self.cur = None
         self.db = None
-        self.host = host
-        self.port = port
-        self.user = user
-        self.password = password
+        self.host = host or os.environ.get("DICT_DB_HOST", "localhost")
+        self.port = port or int(os.environ.get("DICT_DB_PORT", "3306"))
+        self.user = user or os.environ.get("DICT_DB_USER", "root")
+        self.password = password or os.environ.get("DICT_DB_PASSWORD", "")
         self.database = database
         self.charset = charset
         self.Connect()
@@ -55,6 +56,15 @@ class Database:
                 return False
             else:
                 return True
+
+    def get_password(self, user):
+        """Retrieve stored password hash for a user."""
+        sql = "select password from user where name = %s"
+        self.cur.execute(sql, [user])
+        result = self.cur.fetchone()
+        if result:
+            return result[0]
+        return None
 
     def log(self, user, pwd):
         sql = "select * from user where name = %s and password = %s"
